@@ -17,6 +17,11 @@ end
 target 'UberClone' do
   config = use_native_modules!
 
+  # react-native-maps con backend de Google Maps en iOS.
+  # Este podspec ya compila AirGoogleMaps y trae GoogleMaps + Google-Maps-iOS-Utils
+  # como dependencias (no hay que copiar la carpeta AirGoogleMaps al proyecto Xcode).
+  pod 'react-native-google-maps', :path => '../node_modules/react-native-maps'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.

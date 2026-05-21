@@ -1,44 +1,38 @@
-// src/Screens/Register/RegisterScreen.js
+// src/Screens/RegisterScreen.js
 
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Image,
-  Alert,
-} from 'react-native';
+import React, { useState, useContext } from 'react';
+import {View,Text,TextInput,TouchableOpacity,StyleSheet,ScrollView,Image,Alert} from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { collection, addDoc } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { AppContext } from '../Context/AppContext';
+import { COLORS, globalStyles } from '../Styles/globalStyles';
 
-const GENDER_OPTIONS = ['Masculino', 'Femenino', 'No binario', 'Prefiero no decir'];
+const GENDER_OPTIONS = ['Masculino', 'Femenino', 'Prefiero no decir'];
 const LANGUAGE_OPTIONS = ['Español', 'English'];
 
 const RegisterScreen = ({ onRegisterComplete }) => {
 
+  // ── Contexto — igual que en clase
+  const { registerUser } = useContext(AppContext);
+
+  // ── Estados del formulario
   const [name, setName]         = useState('');
   const [phone, setPhone]       = useState('');
   const [email, setEmail]       = useState('');
   const [gender, setGender]     = useState('');
   const [language, setLanguage] = useState('Español');
   const [photo, setPhoto]       = useState(null);
+  const [loading, setLoading]   = useState(false);
 
+  // ── Estados de errores 
   const [errors, setErrors] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    gender: '',
+    name: '', phone: '', email: '', gender: '',
   });
 
+  // Estados UI 
   const [showGenderOptions, setShowGenderOptions]     = useState(false);
   const [showLanguageOptions, setShowLanguageOptions] = useState(false);
-  const [loading, setLoading]                         = useState(false);
 
+  // Seleccionar foto
   const handlePickImage = () => {
     launchImageLibrary({ mediaType: 'photo', quality: 0.8 }, (response) => {
       if (response.didCancel) return;
@@ -48,6 +42,7 @@ const RegisterScreen = ({ onRegisterComplete }) => {
     });
   };
 
+  // Validaciones
   const validate = () => {
     let valid = true;
     const newErrors = { name: '', phone: '', email: '', gender: '' };
@@ -84,49 +79,45 @@ const RegisterScreen = ({ onRegisterComplete }) => {
     return valid;
   };
 
-  // ── Registrar usuario en Firestore ───────────
+  // ── Registrar usuario
+  // Usa registerUser del contexto — igual que addToCart en clase
   const handleRegister = async () => {
     if (!validate()) return;
     setLoading(true);
 
-    try {
-      // ── Guarda el usuario en Firestore ──
-      const userData = {
-        name,
-        phone,
-        email,
-        gender,
-        language,
-        photo: photo || null,
-        createdAt: new Date().toISOString(),
-      };
+    const success = await registerUser({
+      name,
+      phone,
+      email,
+      gender,
+      language,
+      photo:     photo || null,
+      createdAt: new Date().toISOString(),
+    });
 
-      const docRef = await addDoc(collection(db, 'users'), userData);
+    setLoading(false);
 
-      // ── Guarda el ID en AsyncStorage para persistir sesión ──
-      await AsyncStorage.setItem('userId', docRef.id);
-
+    if (success) {
       Alert.alert('¡Bienvenido!', 'Tu cuenta fue creada correctamente.', [
         {
           text: 'Continuar',
           onPress: () => onRegisterComplete && onRegisterComplete(),
         },
       ]);
-    } catch (error) {
-      console.error('handleRegister error:', error);
+    } else {
       Alert.alert('Error', 'No se pudo guardar tu información. Intenta de nuevo.');
-    } finally {
-      setLoading(false);
     }
   };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
 
+      {/* ── Encabezado ── */}
       <Text style={styles.brand}>UberClone</Text>
-      <Text style={styles.title}>Crear cuenta</Text>
-      <Text style={styles.subtitle}>Completa tus datos para comenzar</Text>
+      <Text style={globalStyles.title}>Crear cuenta</Text>
+      <Text style={globalStyles.subtitle}>Completa tus datos para comenzar</Text>
 
+      {/* ── Foto de perfil ── */}
       <TouchableOpacity style={styles.photoContainer} onPress={handlePickImage}>
         {photo ? (
           <Image source={{ uri: photo }} style={styles.photo} />
@@ -137,10 +128,12 @@ const RegisterScreen = ({ onRegisterComplete }) => {
         )}
       </TouchableOpacity>
 
-      <Text style={styles.label}>Nombre completo</Text>
+      {/* ── Nombre completo ── */}
+      <Text style={globalStyles.label}>Nombre completo</Text>
       <TextInput
-        style={[styles.input, errors.name ? styles.inputError : null]}
+        style={[globalStyles.input, errors.name ? globalStyles.inputError : null]}
         placeholder="Ej: Juan Pérez"
+        placeholderTextColor={COLORS.textSecondary}
         value={name}
         onChangeText={(text) => {
           setName(text);
@@ -148,12 +141,14 @@ const RegisterScreen = ({ onRegisterComplete }) => {
         }}
         maxLength={50}
       />
-      {errors.name ? <Text style={styles.errorText}>{errors.name}</Text> : null}
+      {errors.name ? <Text style={globalStyles.errorText}>{errors.name}</Text> : null}
 
-      <Text style={styles.label}>Número de celular</Text>
+      {/* ── Número de celular ── */}
+      <Text style={globalStyles.label}>Número de celular</Text>
       <TextInput
-        style={[styles.input, errors.phone ? styles.inputError : null]}
+        style={[globalStyles.input, errors.phone ? globalStyles.inputError : null]}
         placeholder="Ej: 3001234567"
+        placeholderTextColor={COLORS.textSecondary}
         value={phone}
         onChangeText={(text) => {
           setPhone(text);
@@ -162,12 +157,14 @@ const RegisterScreen = ({ onRegisterComplete }) => {
         keyboardType="numeric"
         maxLength={10}
       />
-      {errors.phone ? <Text style={styles.errorText}>{errors.phone}</Text> : null}
+      {errors.phone ? <Text style={globalStyles.errorText}>{errors.phone}</Text> : null}
 
-      <Text style={styles.label}>Correo electrónico</Text>
+      {/* ── Correo electrónico ── */}
+      <Text style={globalStyles.label}>Correo electrónico</Text>
       <TextInput
-        style={[styles.input, errors.email ? styles.inputError : null]}
+        style={[globalStyles.input, errors.email ? globalStyles.inputError : null]}
         placeholder="Ej: juan@correo.com"
+        placeholderTextColor={COLORS.textSecondary}
         value={email}
         onChangeText={(text) => {
           setEmail(text);
@@ -176,76 +173,77 @@ const RegisterScreen = ({ onRegisterComplete }) => {
         keyboardType="email-address"
         autoCapitalize="none"
       />
-      {errors.email ? <Text style={styles.errorText}>{errors.email}</Text> : null}
+      {errors.email ? <Text style={globalStyles.errorText}>{errors.email}</Text> : null}
 
-      <Text style={styles.label}>Género</Text>
+      {/* ── Género ── */}
+      <Text style={globalStyles.label}>Género</Text>
       <TouchableOpacity
-        style={[styles.input, styles.dropdown, errors.gender ? styles.inputError : null]}
+        style={[globalStyles.input, globalStyles.dropdown, errors.gender ? globalStyles.inputError : null]}
         onPress={() => {
           setShowGenderOptions(!showGenderOptions);
           setShowLanguageOptions(false);
         }}
       >
-        <Text style={gender ? styles.dropdownSelected : styles.dropdownPlaceholder}>
+        <Text style={gender ? globalStyles.dropdownSelected : globalStyles.dropdownPlaceholder}>
           {gender || 'Selecciona una opción'}
         </Text>
         <Text>{showGenderOptions ? '▲' : '▼'}</Text>
       </TouchableOpacity>
-
       {showGenderOptions && (
-        <View style={styles.optionsList}>
+        <View style={globalStyles.optionsList}>
           {GENDER_OPTIONS.map((option) => (
             <TouchableOpacity
               key={option}
-              style={styles.optionItem}
+              style={globalStyles.optionItem}
               onPress={() => {
                 setGender(option);
                 setShowGenderOptions(false);
                 setErrors((prev) => ({ ...prev, gender: '' }));
               }}
             >
-              <Text style={styles.optionText}>{option}</Text>
+              <Text style={globalStyles.optionText}>{option}</Text>
             </TouchableOpacity>
           ))}
         </View>
       )}
-      {errors.gender ? <Text style={styles.errorText}>{errors.gender}</Text> : null}
+      {errors.gender ? <Text style={globalStyles.errorText}>{errors.gender}</Text> : null}
 
-      <Text style={styles.label}>Idioma</Text>
+      {/* ── Idioma ── */}
+      <Text style={globalStyles.label}>Idioma</Text>
       <TouchableOpacity
-        style={[styles.input, styles.dropdown]}
+        style={[globalStyles.input, globalStyles.dropdown]}
         onPress={() => {
           setShowLanguageOptions(!showLanguageOptions);
           setShowGenderOptions(false);
         }}
       >
-        <Text style={styles.dropdownSelected}>{language}</Text>
+        <Text style={globalStyles.dropdownSelected}>{language}</Text>
         <Text>{showLanguageOptions ? '▲' : '▼'}</Text>
       </TouchableOpacity>
-
       {showLanguageOptions && (
-        <View style={styles.optionsList}>
+        <View style={globalStyles.optionsList}>
           {LANGUAGE_OPTIONS.map((option) => (
             <TouchableOpacity
               key={option}
-              style={styles.optionItem}
+              style={globalStyles.optionItem}
               onPress={() => {
                 setLanguage(option);
                 setShowLanguageOptions(false);
               }}
             >
-              <Text style={styles.optionText}>{option}</Text>
+              <Text style={globalStyles.optionText}>{option}</Text>
             </TouchableOpacity>
           ))}
         </View>
       )}
 
+      {/* ── Botón crear cuenta ── */}
       <TouchableOpacity
-        style={[styles.button, loading && styles.buttonDisabled]}
+        style={[globalStyles.button, loading && globalStyles.buttonDisabled]}
         onPress={handleRegister}
         disabled={loading}
       >
-        <Text style={styles.buttonText}>
+        <Text style={globalStyles.buttonText}>
           {loading ? 'Creando cuenta...' : 'Crear cuenta'}
         </Text>
       </TouchableOpacity>
@@ -261,7 +259,7 @@ const RegisterScreen = ({ onRegisterComplete }) => {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 24,
     paddingTop: 60,
     paddingBottom: 40,
@@ -269,19 +267,8 @@ const styles = StyleSheet.create({
   brand: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#757575',
+    color: COLORS.textSecondary,
     marginBottom: 8,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#000000',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#757575',
-    marginBottom: 32,
   },
   photoContainer: {
     alignSelf: 'center',
@@ -296,92 +283,20 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: '#F6F6F6',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   photoPlaceholderText: {
     fontSize: 12,
-    color: '#757575',
+    color: COLORS.textSecondary,
     textAlign: 'center',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#000000',
-    marginBottom: 6,
-  },
-  input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    fontSize: 15,
-    color: '#000000',
-    marginBottom: 4,
-    justifyContent: 'center',
-  },
-  inputError: {
-    borderColor: '#E11900',
-  },
-  errorText: {
-    fontSize: 12,
-    color: '#E11900',
-    marginBottom: 16,
-  },
-  dropdown: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  dropdownSelected: {
-    fontSize: 15,
-    color: '#000000',
-  },
-  dropdownPlaceholder: {
-    fontSize: 15,
-    color: '#757575',
-  },
-  optionsList: {
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    marginBottom: 4,
-    overflow: 'hidden',
-  },
-  optionItem: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-  },
-  optionText: {
-    fontSize: 15,
-    color: '#000000',
-  },
-  button: {
-    height: 52,
-    backgroundColor: '#000000',
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 16,
-  },
-  buttonDisabled: {
-    backgroundColor: '#AFAFAF',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: 'bold',
   },
   legal: {
     fontSize: 12,
-    color: '#757575',
+    color: COLORS.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
   },

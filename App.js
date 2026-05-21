@@ -1,30 +1,35 @@
 // App.js
 
-import React from 'react';
+import React, { useContext } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import MainNavigator from './src/Navigation/MainNavigator';
 import RegisterScreen from './src/Screens/RegisterScreen';
-import { AuthProvider, useAuth } from './src/Context/AuthContext';
-import { RideProvider } from './src/Context/RideContext';
+import { AppContext, AppProvider } from './src/Context/AppContext';
+import { COLORS } from './src/Styles/globalStyles';
 
+// ── Decide qué mostrar según el estado del contexto ──
+// Igual que en clase — consume el contexto con useContext
 const AppContent = () => {
-  const { isRegistered, setIsRegistered } = useAuth();
+  const { isRegistered, setIsRegistered } = useContext(AppContext);
 
+  // ── Cargando ──────────────────────────────
   if (isRegistered === null) {
     return (
       <View style={styles.loader}>
-        <ActivityIndicator size="large" color="#000000" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
 
+  // ── Sin registro → pantalla de Registro ──
   if (!isRegistered) {
     return (
       <RegisterScreen onRegisterComplete={() => setIsRegistered(true)} />
     );
   }
 
+  // ── Con registro → tabs ───────────────────
   return (
     <NavigationContainer>
       <MainNavigator />
@@ -32,14 +37,13 @@ const AppContent = () => {
   );
 };
 
+// ── Un solo Provider envuelve toda la app ────
+// Igual que CartProvider en clase
 const App = () => {
   return (
-    <AuthProvider>
-      {/* ── RideProvider envuelve toda la app ── */}
-      <RideProvider>
-        <AppContent />
-      </RideProvider>
-    </AuthProvider>
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
   );
 };
 
@@ -48,7 +52,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.background,
   },
 });
 

@@ -18,13 +18,13 @@ export const AppProvider = ({ children }) => {
   const [profile, setProfile]           = useState(null);
   const [ridesCount, setRidesCount]     = useState(0);    // dispara recarga de listas
 
-  // ── Al iniciar la app verifica si hay usuario ──
+  // Al iniciar la app verifica si hay usuario
   // Igual que loadCart en clase
   useEffect(() => {
     checkUser();
   }, []);
 
-  // ── Recarga viajes y transacciones cuando ridesCount cambia ──
+  // Recarga viajes y transacciones cuando ridesCount cambia
   // Igual que [cartItems] en clase
   useEffect(() => {
     if (isRegistered) {
@@ -33,11 +33,9 @@ export const AppProvider = ({ children }) => {
     }
   }, [ridesCount, isRegistered]);
 
-  // ─────────────────────────────────────────────
-  // FUNCIONES DE AUTENTICACIÓN
-  // ─────────────────────────────────────────────
+  // FUNCIONES DE AUTENTICACION
 
-  // Verifica si el usuario ya se registró
+  // Verifica si el usuario ya se registro
   const checkUser = async () => {
     try {
       const userId = await AsyncStorage.getItem('userId');
@@ -61,9 +59,7 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  // ─────────────────────────────────────────────
   // FUNCIONES DE PERFIL
-  // ─────────────────────────────────────────────
 
   // Carga el perfil del usuario desde Firestore
   const loadProfile = async () => {
@@ -111,10 +107,7 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  // ─────────────────────────────────────────────
   // FUNCIONES DE VIAJES
-  // ─────────────────────────────────────────────
-
   // Carga los viajes del usuario desde Firestore
   const loadRides = async () => {
     try {
@@ -196,9 +189,7 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  // ─────────────────────────────────────────────
   // FUNCIONES DE TRANSACCIONES
-  // ─────────────────────────────────────────────
 
   // Carga las transacciones del usuario desde Firestore
   const loadTransactions = async () => {
@@ -222,10 +213,6 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  // ─────────────────────────────────────────────
-  // VALOR DEL CONTEXTO — lo que ven las pantallas
-  // Igual que CartContext.Provider value en clase
-  // ─────────────────────────────────────────────
   return (
     <AppContext.Provider
       value={{

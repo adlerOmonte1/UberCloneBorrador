@@ -1,23 +1,23 @@
-// src/Navigation/MainNavigator.jsx
+// src/Navigation/MainNavigator.js
 
-import React from 'react';
+import React, { useContext } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
+import { AppContext } from '../Context/AppContext';
+import { COLORS } from '../Styles/globalStyles';
 
-// ── Pantallas ─────────────────────────────────
-import RideScreen     from '../Screens/RideScreen';
-import TrackingScreen from '../Screens/TrackingScreen';
-import PaymentScreen  from '../Screens/PaymentScreen';
-import HistoryScreen  from '../Screens/HistoryScreen';
-import ProfileScreen  from '../Screens/ProfileScreen';
+// ── Pantallas
+import RideScreen from '../Screens/RideScreen';
+import PaymentScreen from '../Screens/PaymentScreen';
+import HistoryScreen from '../Screens/HistoryScreen';
+import ProfileScreen from '../Screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator();
 
-// ── Íconos por tab ────────────────────────────
+//iconos por tab 
 const getTabIcon = (routeName, focused) => {
   const icons = {
     Ride:     focused ? '🚗' : '🚘',
-    Tracking: focused ? '📍' : '📌',
     Payment:  focused ? '💳' : '💳',
     History:  focused ? '📋' : '📄',
     Profile:  focused ? '👤' : '👤',
@@ -26,23 +26,27 @@ const getTabIcon = (routeName, focused) => {
 };
 
 const MainNavigator = () => {
+
+  const { rides } = useContext(AppContext);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        // ── Ícono de cada tab ──
+
+        // icono de cada tab 
         tabBarIcon: ({ focused }) => (
           <Text style={{ fontSize: 20 }}>
             {getTabIcon(route.name, focused)}
           </Text>
         ),
 
-        // ── Estilos del tab bar ──
-        tabBarActiveTintColor: '#000000',
-        tabBarInactiveTintColor: '#757575',
+        // Estilos del tab bar 
+        tabBarActiveTintColor:   COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textSecondary,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: COLORS.surface,
           borderTopWidth: 1,
-          borderTopColor: '#E0E0E0',
+          borderTopColor: COLORS.border,
           height: 60,
           paddingBottom: 8,
           paddingTop: 4,
@@ -52,7 +56,6 @@ const MainNavigator = () => {
           fontWeight: '600',
         },
 
-        // ── Header de cada pantalla ──
         headerShown: false,
       })}
     >
@@ -61,11 +64,7 @@ const MainNavigator = () => {
         component={RideScreen}
         options={{ tabBarLabel: 'Solicitar' }}
       />
-      <Tab.Screen
-        name="Tracking"
-        component={TrackingScreen}
-        options={{ tabBarLabel: 'Seguimiento' }}
-      />
+      
       <Tab.Screen
         name="Payment"
         component={PaymentScreen}
@@ -74,7 +73,16 @@ const MainNavigator = () => {
       <Tab.Screen
         name="History"
         component={HistoryScreen}
-        options={{ tabBarLabel: 'Historial' }}
+        options={{
+          tabBarLabel: 'Historial',
+          //Badge con numero de viajes 
+          tabBarBadge: rides.length > 0 ? rides.length : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: COLORS.secondary,
+            color: COLORS.surface,
+            fontSize: 10,
+          },
+        }}
       />
       <Tab.Screen
         name="Profile"

@@ -1,23 +1,12 @@
-// src/Screens/Payment/PaymentScreen.js
+// src/Screens/PaymentScreen.js
+import React, { useState, useEffect, useContext } from 'react';
+import {View,Text,TouchableOpacity,StyleSheet,ScrollView,Alert,ActivityIndicator} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppContext } from '../Context/AppContext';
+import { COLORS, globalStyles } from '../Styles/globalStyles';
 
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../config/firebase';
-import { useRide } from '../Context/RideContext.js';
-
+// Metodos de pago estáticos 
 const PAYMENT_METHODS = [
-  { id: 'card_1', type: 'card', label: 'Visa', last4: '4242', icon: '💳' },
-  { id: 'card_2', type: 'card', label: 'Mastercard', last4: '8888', icon: '💳' },
   { id: 'mp', type: 'mercadopago', label: 'Mercado Pago', last4: null, icon: '🔵' },
   { id: 'cash', type: 'cash', label: 'Efectivo', last4: null, icon: '💵' },
 ];
@@ -26,61 +15,32 @@ const formatPrice = (amount) => `$ ${amount.toLocaleString('es-CO')}`;
 
 const PaymentScreen = () => {
 
-  // ── Estados principales ───────────────────
-  const [selectedMethod, setSelectedMethod]   = useState('card_1');
-  const [activeTab, setActiveTab]             = useState('methods');
-  const [transactions, setTransactions]       = useState([]);
-  const [loading, setLoading]                 = useState(false);
-  const [error, setError]                     = useState(null);
+  const { transactions, loadTransactions } = useContext(AppContext);
 
-  // ── Escucha cambios de viajes nuevos ──────
-  const { ridesCount } = useRide();
+  // Estados locales 
+  const [selectedMethod, setSelectedMethod] = useState('card_1');
+  const [activeTab, setActiveTab]           = useState('methods');
+  const [loading, setLoading]               = useState(false);
+  const [error, setError]                   = useState(null);
 
-  // ── Carga transacciones desde Firestore ───
-  // Se re-ejecuta cada vez que ridesCount cambie
+  // Carga transacciones al entrar  
   useEffect(() => {
-    const loadTransactions = async () => {
+    const fetchTransactions = async () => {
       try {
         setLoading(true);
         setError(null);
-
-        const userId = await AsyncStorage.getItem('userId');
-        if (!userId) {
-          setTransactions([]);
-          return;
-        }
-
-        const transactionsRef = collection(db, 'transactions');
-        const q = query(
-          transactionsRef,
-          where('userId', '==', userId),
-        );
-
-        const querySnapshot = await getDocs(q);
-
-        const transactionsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-
-        // ── Ordena por fecha descendente en el cliente ──
-        transactionsData.sort((a, b) =>
-          new Date(b.createdAt) - new Date(a.createdAt)
-        );
-
-        setTransactions(transactionsData);
+        await loadTransactions();
       } catch (err) {
-        console.error('loadTransactions error:', err);
+        console.error('fetchTransactions error:', err);
         setError('No se pudieron cargar las transacciones.');
       } finally {
         setLoading(false);
       }
     };
+    fetchTransactions();
+  }, []);
 
-    loadTransactions();
-  }, [ridesCount]); // ← se actualiza igual que HistoryScreen
-
-  // ── Total gastado ─────────────────────────
+  // ── Total gastado 
   const totalSpent = transactions.reduce((sum, tx) => sum + tx.amount, 0);
 
   const handleAddMethod = () => {
@@ -91,170 +51,166 @@ const PaymentScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={globalStyles.safeArea}>
+      <View style={styles.container}>
 
-      <Text style={styles.title}>Pagos</Text>
+        <Text style={globalStyles.title}>Pagos</Text>
 
-      {/* ── Tabs ── */}
-      <View style={styles.tabsContainer}>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'methods' && styles.tabActive]}
-          onPress={() => setActiveTab('methods')}
-        >
-          <Text style={[
-            styles.tabText,
-            activeTab === 'methods' && styles.tabTextActive,
-          ]}>
-            Métodos
-          </Text>
-        </TouchableOpacity>
+        {/* ── Tabs ── */}
+        <View style={styles.tabsContainer}>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'methods' && styles.tabActive]}
+            onPress={() => setActiveTab('methods')}
+          >
+            <Text style={[
+              styles.tabText,
+              activeTab === 'methods' && styles.tabTextActive,
+            ]}>
+              Métodos
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'history' && styles.tabActive]}
-          onPress={() => setActiveTab('history')}
-        >
-          <Text style={[
-            styles.tabText,
-            activeTab === 'history' && styles.tabTextActive,
-          ]}>
-            Transacciones
-          </Text>
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'history' && styles.tabActive]}
+            onPress={() => setActiveTab('history')}
+          >
+            <Text style={[
+              styles.tabText,
+              activeTab === 'history' && styles.tabTextActive,
+            ]}>
+              Transacciones
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView showsVerticalScrollIndicator={false}>
 
-        {/* ── Tab Métodos de pago ── */}
-        {activeTab === 'methods' && (
-          <View>
-            <Text style={styles.sectionTitle}>Método activo</Text>
+          {/* ── Tab Métodos de pago ── */}
+          {activeTab === 'methods' && (
+            <View>
+              <Text style={styles.sectionTitle}>Método activo</Text>
 
-            {PAYMENT_METHODS.map((method) => (
+              {PAYMENT_METHODS.map((method) => (
+                <TouchableOpacity
+                  key={method.id}
+                  style={[
+                    styles.methodCard,
+                    selectedMethod === method.id && styles.methodCardSelected,
+                  ]}
+                  onPress={() => setSelectedMethod(method.id)}
+                >
+                  <Text style={styles.methodIcon}>{method.icon}</Text>
+                  <View style={styles.methodInfo}>
+                    <Text style={styles.methodLabel}>{method.label}</Text>
+                    {method.last4 && (
+                      <Text style={globalStyles.mutedText}>
+                        Terminada en {method.last4}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={[
+                    styles.radioCircle,
+                    selectedMethod === method.id && styles.radioCircleSelected,
+                  ]}>
+                    {selectedMethod === method.id && (
+                      <View style={styles.radioDot} />
+                    )}
+                  </View>
+                </TouchableOpacity>
+              ))}
+
+              {/* Botón agregar método */}
               <TouchableOpacity
-                key={method.id}
-                style={[
-                  styles.methodCard,
-                  selectedMethod === method.id && styles.methodCardSelected,
-                ]}
-                onPress={() => setSelectedMethod(method.id)}
+                style={styles.addButton}
+                onPress={handleAddMethod}
               >
-                <Text style={styles.methodIcon}>{method.icon}</Text>
-                <View style={styles.methodInfo}>
-                  <Text style={styles.methodLabel}>{method.label}</Text>
-                  {method.last4 && (
-                    <Text style={styles.methodSub}>
-                      Terminada en {method.last4}
-                    </Text>
-                  )}
-                </View>
-                <View style={[
-                  styles.radioCircle,
-                  selectedMethod === method.id && styles.radioCircleSelected,
-                ]}>
-                  {selectedMethod === method.id && (
-                    <View style={styles.radioDot} />
-                  )}
-                </View>
+                <Text style={styles.addButtonText}>+ Agregar método de pago</Text>
               </TouchableOpacity>
-            ))}
 
-            <TouchableOpacity
-              style={styles.addButton}
-              onPress={handleAddMethod}
-            >
-              <Text style={styles.addButtonText}>+ Agregar método de pago</Text>
-            </TouchableOpacity>
-
-            <View style={styles.infoBox}>
-              <Text style={styles.infoText}>
-                💡 La integración con Stripe y Mercado Pago estará disponible próximamente.
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* ── Tab Transacciones ── */}
-        {activeTab === 'history' && (
-          <View>
-
-            {/* ── Total gastado ── */}
-            {transactions.length > 0 && (
-              <View style={styles.totalCard}>
-                <Text style={styles.totalLabel}>Total gastado</Text>
-                <Text style={styles.totalValue}>{formatPrice(totalSpent)}</Text>
-              </View>
-            )}
-
-            <Text style={styles.sectionTitle}>Últimas transacciones</Text>
-
-            {/* ── Cargando ── */}
-            {loading && (
-              <ActivityIndicator
-                size="small"
-                color="#000000"
-                style={styles.loader}
-              />
-            )}
-
-            {/* ── Error ── */}
-            {error && (
-              <Text style={styles.errorText}>{error}</Text>
-            )}
-
-            {/* ── Lista vacía ── */}
-            {!loading && !error && transactions.length === 0 && (
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyIcon}>💳</Text>
-                <Text style={styles.emptyText}>
-                  Aún no tienes transacciones.
+              <View style={styles.infoBox}>
+                <Text style={globalStyles.mutedText}>
+                  💡 La integración con Stripe y Mercado Pago estará disponible próximamente.
                 </Text>
               </View>
-            )}
+            </View>
+          )}
 
-            {/* ── Lista de transacciones ── */}
-            {!loading && transactions.map((tx) => (
-              <View key={tx.id} style={styles.transactionCard}>
-                <View style={styles.transactionInfo}>
-                  <Text style={styles.transactionDescription}>
-                    {tx.description}
-                  </Text>
-                  <Text style={styles.transactionDate}>{tx.date}</Text>
+          {/* Tab Transacciones*/}
+          {activeTab === 'history' && (
+            <View>
+
+              {/* ── Total gastado ── */}
+              {transactions.length > 0 && (
+                <View style={styles.totalCard}>
+                  <Text style={styles.totalLabel}>Total gastado</Text>
+                  <Text style={styles.totalValue}>{formatPrice(totalSpent)}</Text>
                 </View>
-                <View style={styles.transactionRight}>
-                  <Text style={styles.transactionAmount}>
-                    {formatPrice(tx.amount)}
+              )}
+
+              <Text style={styles.sectionTitle}>Últimas transacciones</Text>
+
+              {/*Cargando*/}
+              {loading && (
+                <ActivityIndicator
+                  size="small"
+                  color={COLORS.primary}
+                  style={styles.loader}
+                />
+              )}
+
+              {/*Error*/}
+              {error && (
+                <Text style={globalStyles.errorText}>{error}</Text>
+              )}
+
+              {/*Lista vacía */}
+              {!loading && !error && transactions.length === 0 && (
+                <View style={globalStyles.emptyState}>
+                  <Text style={globalStyles.emptyIcon}>💳</Text>
+                  <Text style={globalStyles.emptyText}>
+                    Aún no tienes transacciones.
                   </Text>
-                  <Text style={styles.transactionStatus}>✅ Pagado</Text>
                 </View>
-              </View>
-            ))}
+              )}
 
-          </View>
-        )}
+              {/*Lista de transacciones */}
+              {!loading && transactions.map((tx) => (
+                <View key={tx.id} style={styles.transactionCard}>
+                  <View style={styles.transactionInfo}>
+                    <Text style={styles.transactionDescription}>
+                      {tx.description}
+                    </Text>
+                    <Text style={globalStyles.mutedText}>{tx.date}</Text>
+                  </View>
+                  <View style={styles.transactionRight}>
+                    <Text style={styles.transactionAmount}>
+                      {formatPrice(tx.amount)}
+                    </Text>
+                    <Text style={styles.transactionStatus}>✅ Pagado</Text>
+                  </View>
+                </View>
+              ))}
 
-      </ScrollView>
+            </View>
+          )}
 
-    </View>
+        </ScrollView>
+      </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingTop: 20,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#000000',
-    marginBottom: 20,
-  },
+  // ── Tabs ──
   tabsContainer: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+    borderBottomColor: COLORS.border,
     marginBottom: 24,
   },
   tab: {
@@ -264,20 +220,20 @@ const styles = StyleSheet.create({
   },
   tabActive: {
     borderBottomWidth: 2,
-    borderBottomColor: '#000000',
+    borderBottomColor: COLORS.primary,
   },
   tabText: {
     fontSize: 14,
-    color: '#757575',
+    color: COLORS.textSecondary,
     fontWeight: '600',
   },
   tabTextActive: {
-    color: '#000000',
+    color: COLORS.primary,
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#757575',
+    color: COLORS.textSecondary,
     marginBottom: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -287,13 +243,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: COLORS.border,
     borderRadius: 8,
     padding: 16,
     marginBottom: 10,
+    backgroundColor: COLORS.surface,
   },
   methodCardSelected: {
-    borderColor: '#000000',
+    borderColor: COLORS.primary,
     borderWidth: 2,
   },
   methodIcon: {
@@ -306,35 +263,30 @@ const styles = StyleSheet.create({
   methodLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#000000',
-  },
-  methodSub: {
-    fontSize: 13,
-    color: '#757575',
-    marginTop: 2,
+    color: COLORS.textPrimary,
   },
   radioCircle: {
     width: 20,
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#E0E0E0',
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   radioCircleSelected: {
-    borderColor: '#000000',
+    borderColor: COLORS.primary,
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.primary,
   },
   addButton: {
     height: 52,
     borderWidth: 1,
-    borderColor: '#000000',
+    borderColor: COLORS.primary,
     borderRadius: 8,
     borderStyle: 'dashed',
     justifyContent: 'center',
@@ -345,22 +297,17 @@ const styles = StyleSheet.create({
   addButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#000000',
+    color: COLORS.primary,
   },
   infoBox: {
-    backgroundColor: '#F6F6F6',
+    backgroundColor: COLORS.background,
     borderRadius: 8,
     padding: 16,
     marginBottom: 32,
   },
-  infoText: {
-    fontSize: 13,
-    color: '#757575',
-    lineHeight: 20,
-  },
   // ── Total ──
   totalCard: {
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.primary,
     borderRadius: 8,
     padding: 20,
     marginBottom: 20,
@@ -370,43 +317,24 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 14,
-    color: '#FFFFFF',
+    color: COLORS.surface,
     fontWeight: '600',
   },
   totalValue: {
     fontSize: 22,
-    color: '#FFFFFF',
+    color: COLORS.surface,
     fontWeight: 'bold',
   },
-  // ── Transacciones ──
   loader: {
     marginVertical: 20,
   },
-  errorText: {
-    fontSize: 14,
-    color: '#E11900',
-    textAlign: 'center',
-    marginVertical: 20,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyIcon: {
-    fontSize: 48,
-    marginBottom: 16,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: '#757575',
-    textAlign: 'center',
-  },
+  // ── Transacciones ──
   transactionCard: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+    borderBottomColor: COLORS.border,
     paddingVertical: 16,
   },
   transactionInfo: {
@@ -416,12 +344,8 @@ const styles = StyleSheet.create({
   transactionDescription: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#000000',
+    color: COLORS.textPrimary,
     marginBottom: 4,
-  },
-  transactionDate: {
-    fontSize: 12,
-    color: '#757575',
   },
   transactionRight: {
     alignItems: 'flex-end',
@@ -429,12 +353,12 @@ const styles = StyleSheet.create({
   transactionAmount: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#000000',
+    color: COLORS.textPrimary,
     marginBottom: 4,
   },
   transactionStatus: {
     fontSize: 12,
-    color: '#05A357',
+    color: COLORS.success,
   },
 });
 
